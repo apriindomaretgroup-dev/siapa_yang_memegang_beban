@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Siapa yang Memegang Beban?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Trebuchet MS",Verdana,sans-serif;background:#d9d4cf;color:#3b2417}
+#app{max-width:980px;height:600px;max-height:100vh;margin:auto;display:flex;flex-direction:column;background:#fff}
+header{background:#b3161b;color:#fff;padding:6px 12px;border-bottom:5px solid #f28c28}
+header b{font-size:15px}#meters{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:11px}
+.bar{height:7px;background:#0003;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:#ffd27a;transition:width .6s}
+main{flex:1;overflow:auto;padding:12px}footer{padding:7px 12px;background:#f1eeeb;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h2{margin:0 0 6px;color:#b3161b;font-size:19px}button,select{font:inherit}
+.btn{background:#b3161b;color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer}.btn:disabled{opacity:.35}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px;border:2px solid #d5cbc3;border-radius:8px;background:#fff;color:inherit;cursor:pointer}
+.opt.on{border-color:#f28c28;background:#fff1df}
+.sit{background:#f7ead9;border-left:5px solid #8b5a2b;padding:8px 10px;margin-bottom:8px}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.col{border:2px dashed #b9aea6;border-radius:8px;padding:6px;min-height:90px;cursor:pointer}
+.task{background:#fff;border:1px solid #c9a27a;border-top:4px solid #f28c28;border-radius:6px;padding:5px;margin:5px 0;cursor:grab;font-size:12px}
+.task.on{outline:3px solid #b3161b}.task select{width:100%;margin-top:3px;font-size:12px}
+.load{height:8px;background:#eee;border-radius:4px}.load i{display:block;height:100%;border-radius:4px;background:#8b5a2b}.over i{background:#b3161b}
+.fb{margin-top:8px;padding:10px;border-radius:8px;background:#f1eeeb;border-left:6px solid #2e7d46}.fb.bad{border-color:#b3161b;animation:s .4s}
+@keyframes s{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.queue span{display:inline-block;margin:2px;padding:2px 6px;background:#b3161b;color:#fff;border-radius:3px;font-size:11px}
+.badge{display:inline-block;margin:3px;padding:6px 10px;border-radius:20px;background:#f28c28;color:#fff}
+@media(max-width:600px){#meters{grid-template-columns:repeat(3,1fr)}body{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+<header><b>🏭🍞 Siapa yang Memegang Beban?</b><div id="meters"></div></header>
+<main id="m"></main><footer><span id="st"></span><button class="btn" id="go"></button></footer></div>
+<script>
+const $=id=>document.getElementById(id),P={S:'🧑‍💼 Anda (Sr. Clerk)',A:'👷 A · berpengalaman',B:'🧑‍🏭 B · menengah',C:'🐣 C · anggota baru'};
+/* q: [dimensi,judul,situasi,[[opsi,nilai,feedback]]] */
+const Q=(d,t,s,o)=>({k:'q',d,t,s,o});
+const steps=[
+{k:'info',t:'Siapa yang Memegang Beban?',s:'Pagi ini pabrik roti Mr. Bread sedang sibuk. PB pelanggan terus berdatangan, administrasi belum selesai, dan anggota tim satu per satu datang membawa masalah. Sebagai Sr. Clerk, Anda tergoda mengerjakan semuanya sendiri. Namun setiap masalah yang Anda ambil alih adalah satu batu tambahan di pundak Anda, sementara pekerjaan Anda sendiri ikut tertunda.<br><br>Dalam gamifikasi ini, tugas Anda adalah memastikan setiap beban berada pada orang yang tepat. Di <b>Tahap 1</b>, Anda menentukan pemilik tugas, prioritas, pembagian kerja, dan cara memantaunya. Di <b>Tahap 2</b>, seorang anggota absen dan beban kerja memuncak, sehingga Anda harus menyiapkan pengganti, melakukan serah terima, dan menjaga alur tetap berjalan. Setiap keputusan memengaruhi kondisi tim, dan di akhir Anda menerima skor serta lencana.<br><br><b>"Beban"</b> = langkah berikutnya dari sebuah masalah. Saat anggota berkata <i>"Pak/Bu, ada masalah…"</i> dan Anda menjawab <i>"Biar saya saja"</i>, beban pindah ke pundak Anda.<br><br>🪨 Setiap pekerjaan punya pemilik yang jelas.<br>🪨 Anda mengarahkan, memprioritaskan, mendukung, dan memantau.<br>🪨 Setiap beban punya langkah berikutnya dan waktu cek.<br>🪨 Ada pengganti dan serah terima, agar kerja tidak bergantung pada satu orang.<br><br><small>Tim A, B, C dan alur pengganti adalah simulasi pembelajaran, bukan SOP resmi perusahaan.</small>'},
+Q('o','Tahap 1 · Meja yang penuh beban','🪨🪨🪨🪨 Setiap ada masalah, Sr. Clerk mengambil alih. Rekap dan koordinasinya sendiri tertunda. Apa penyebab utamanya?',[
+['Kepemilikan tugas berpindah ke Sr. Clerk setiap ada masalah',1,'Tepat. Anggota terbiasa menyerahkan beban, sehingga Anda menjadi sumber penumpukan.'],
+['Jumlah anggota tim pasti kurang',.2,'Belum tentu. Kapasitas tim tidak terpakai karena semua masalah naik ke Anda.'],
+['Anggota tidak mau bekerja',0,'Jangan menyalahkan orang. Pola pengambilalihanlah yang membentuk kebiasaan itu.']]),
+Q('o','Tahap 1 · Siapa pemilik beban?','Anggota B menemukan selisih data pada rekap PB yang menjadi tugasnya, lalu membawanya kepada Anda.',[
+['Saya ambil datanya dan saya perbaiki',.1,'Cepat sesaat, tetapi beban pindah ke Anda dan B tidak belajar.'],
+['B tetap pemilik; kami bahas penyebab, B memeriksa dan memperbaiki',1,'Tepat. Anda memberi dukungan tanpa mengambil tanggung jawab.'],
+['Saya minta B mengurus sendiri tanpa dibahas',.3,'Pemiliknya benar, tetapi tanpa arahan risiko salah tetap tinggi.']]),
+Q('m','Tahap 1 · Langkah tindak lanjut','Anda sepakat B memperbaiki selisih. Bagaimana menutup percakapan?',[
+['"Kalau sudah, kabari saja."',.3,'Tanpa waktu dan hasil yang jelas, beban mudah terlupakan.'],
+['"Cek formulir PB asli, laporkan hasil pukul 10.00; kalau mentok, hubungi saya."',1,'Tepat: ada tindakan, tenggat, dan jalur eskalasi.'],
+['"Saya akan cek layar Anda tiap 5 menit."',.2,'Itu micromanagement dan menyita waktu Anda.']]),
+{k:'map',t:'Tahap 1 · Tantangan Delegasi',s:'Anda sedang berkoordinasi (sisa kapasitas 4 jam). Seret kartu ke penanggung jawab (atau ketuk kartu lalu ketuk kolom), kemudian pilih cara pantau.',two:['Cara pantau','Delegasi penuh','Pendampingan','Pantau langsung','Kerjakan sendiri'],cap:{S:4,A:6,B:6,C:4},
+tasks:[['🔥 Rekap data PB pelanggan',3,{A:1,B:.8},1],['Olah PB jadi data pengambilan barang',3,{B:1,A:.9},0],['Sampaikan rekap ke PPC & Produksi',2,{S:1,A:.6},0],['Cek kelengkapan formulir PB',2,{C:1,B:.6},0],['Arsip dokumen PB',1,{C:1,B:.5},0],['🔥 Telusuri selisih data PB',2,{A:1,B:.7,S:.4},1]]},
+Q('w','Tahap 1 · Prioritas','Datang bersamaan: rekap PB hari ini, arsip minggu lalu, dan perapian format laporan. Urutan Anda?',[
+['Rekap PB, lalu arsip, format belakangan',1,'Tepat. Rekap PB ditunggu PPC dan Produksi.'],
+['Format laporan dulu karena paling cepat selesai',.1,'Yang mudah belum tentu penting. Alur produksi tertahan.'],
+['Semua dikerjakan sekaligus oleh semua orang',.2,'Tanpa prioritas dan penanggung jawab, pekerjaan tumpang tindih.']]),
+Q('b','Tahap 2 · Saat anggota absen','A, penanggung jawab rekap PB, tidak masuk. B menguasai rekap dan sedang memegang pengambilan barang. C baru.',[
+['B jadi penanggung jawab pengganti; sebagian cek formulir dialihkan ke C dengan arahan',1,'Tepat. Kompetensi dan beban sama-sama diperhatikan.'],
+['C jadi penanggung jawab karena sedang longgar',.2,'Longgar saja tidak cukup; C belum kompeten untuk tugas kritis.'],
+['Saya kerjakan semua tugas A',.2,'Koordinasi Anda tertahan dan sumber penumpukan berpindah ke Anda.']]),
+{k:'check',d:'h',t:'Tahap 2 · Daftar periksa serah terima',s:'Centang semua informasi yang harus diserahkan kepada B.',good:['Daftar pekerjaan belum selesai','Status tiap pekerjaan','Deadline / tingkat urgensi','Dokumen dan data pendukung','penanggung jawab sebelumnya','penanggung jawab pengganti','Tindakan berikutnya'],bad:['Urusan pribadi penanggung jawab sebelumnya','Seluruh arsip lama tanpa dipilah','Cukup pesan "tolong lanjutkan"']},
+Q('h','Tahap 2 · Pastikan B paham','Serah terima sudah ditulis. Apa berikutnya?',[
+['Kirim lewat pesan, anggap selesai',.3,'Terkirim belum berarti dipahami.'],
+['B menjelaskan ulang status dan langkah berikutnya, lalu kami cek data bersama',1,'Tepat. Pemahaman terbukti sebelum pekerjaan berjalan.'],
+['Biarkan B bertanya kalau ada masalah',.2,'Masalah baru ketahuan saat sudah terlambat.']]),
+{k:'map',t:'Tahap 2 · Beban kerja puncak',s:'Volume PB melonjak dan A sudah kembali. Tentukan penanggung jawab dan pengganti. Beban berlebih akan membentuk antrean.',two:['Pengganti','S','A','B','C'],cap:{S:4,A:6,B:6,C:4},bk:1,
+tasks:[['🔥 Rekap PB gelombang 1',3,{A:1,B:.9}],['🔥 Rekap PB gelombang 2',3,{B:1,A:.9}],['Data pengambilan barang',3,{A:1,B:1}],['Cek formulir & dokumen',3,{C:1,B:.6}],['Koordinasi PPC / Produksi',2,{S:1,A:.6}]]},
+Q('m','Tahap 2 · Pemantauan','Gelombang 2 berisiko terlambat. Progres: 40% pada pukul 11.00.',[
+['Ambil alih seluruh gelombang 2',.2,'Tugas lain kehilangan pengarah, dan pemilik tugas berubah.'],
+['Tanyakan hambatan, sepakati bantuan sebagian dan cek ulang pukul 11.30',1,'Tepat. Bantuan terukur, kepemilikan tetap.'],
+['Tunggu sampai jam tenggat',0,'Keterlambatan tidak lagi bisa dicegah.']])
+];
+const DIM={o:['Kepemilikan Tugas',15],w:['Pembagian Beban Kerja',25],b:['Perencanaan Pengganti',20],h:['Pengelolaan Serah Terima',20],m:['Pemantauan Kerja',20]};
+let i,score,xp,M,done,pick,sel,place,two;
+/* SCORM 1.2 */
+function find(w){try{for(let n=0;w&&n<10;n++){if(w.API)return w.API;if(w.parent===w)break;w=w.parent}}catch(e){}return null}
+const api=find(window)||(window.opener&&find(window.opener));
+const set=(k,v)=>api&&api.LMSSetValue(k,String(v));
+if(api){api.LMSInitialize('');const s=api.LMSGetValue('cmi.core.lesson_status');if(s=='not attempted'){set('cmi.core.lesson_status','incomplete');api.LMSCommit('')}addEventListener('pagehide',()=>api.LMSFinish(''))}
+function meters(){const n=['Keseimbangan Beban','Penyelesaian Tugas','Kelancaran Alur','Produktivitas Tim','Risiko Penumpukan'];
+$('meters').innerHTML=n.map((t,x)=>`<div>${t} ${Math.round(M[x])}%<div class="bar"><i style="width:${M[x]}%;${x==4&&M[x]>55?'background:#fff':''}"></i></div></div>`).join('')}
+function bump(v,d,bal){const c=x=>Math.max(0,Math.min(100,x)),g=(v-.6)*18;M[0]=c(bal??M[0]+(d=='w'||d=='o'?g:g/3));M[1]=c(M[1]+g);M[2]=c(M[2]+('bh'.includes(d)?g*1.4:g/2));M[3]=c(M[3]+g);M[4]=c(M[4]-g*1.3);meters()}
+function add(d,v){(score[d]=score[d]||[]).push(v)}
+function start(){i=0;score={};xp=0;M=[60,50,50,55,45];meters();show()}
+function show(){const s=steps[i];done=false;pick=null;sel=new Set();place={};two={};
+$('st').textContent=`Langkah ${i+1}/${steps.length} · ⭐ ${xp} poin`;$('go').textContent=s.k=='info'?'Mulai misi':'Kunci keputusan';$('go').disabled=s.k!='info';
+$('m').innerHTML=`<h2>${s.t}</h2><div class="sit">${s.s}</div><div id="z"></div><div id="f"></div>`;$('m').scrollTop=0;
+if(s.k=='q'){s.ord=[...s.o].sort(()=>Math.random()-.5);$('z').innerHTML=s.ord.map((o,x)=>`<button class="opt" data-q="${x}">${o[0]}</button>`).join('')}
+if(s.k=='check'){s.ord=[...s.good,...s.bad].sort(()=>Math.random()-.5);$('z').innerHTML=s.ord.map((o,x)=>`<button class="opt" data-c="${x}" aria-pressed="false">☐ ${o}</button>`).join('')}
+if(s.k=='map')board()}
+function card(t,x){const s=steps[i];return `<div class="task${pick===x?' on':''}" draggable="${!done}" tabindex="0" data-t="${x}">${t[0]} <b>(${t[1]} jam)</b>${place[x]?`<select data-s="${x}"${done?' disabled':''}><option value="">${s.two[0]}…</option>${s.two.slice(1).map(v=>`<option value="${v}"${two[x]==v?' selected':''}>${s.bk?P[v]:v}</option>`).join('')}</select>`:''}</div>`}
+const load=k=>steps[i].tasks.reduce((a,t,x)=>a+(place[x]==k?t[1]:0),0);
+function board(){const s=steps[i],col=k=>s.tasks.map((t,x)=>(place[x]||'')==k?card(t,x):'').join('');
+$('z').innerHTML=`<div class="col" data-p="">📥 Antrean pekerjaan${col('')}</div><div id="board">${Object.keys(P).map(k=>{const l=load(k),o=l>s.cap[k];return `<div class="col" data-p="${k}"><b>${P[k]}</b><div class="load${o?' over':''}"><i style="width:${Math.min(100,l/s.cap[k]*100)}%"></i></div><small>${l}/${s.cap[k]} jam ${o?'🚨 Menumpuk!':''}</small>${col(k)}</div>`}).join('')}</div>`;
+$('go').disabled=done?false:!s.tasks.every((t,x)=>place[x]&&two[x])}
+function move(x,k){if(done||x==null)return;if(k)place[x]=k;else delete place[x];delete two[x];pick=null;board()}
+$('m').onclick=e=>{if(done)return;const q=e.target.closest('[data-q]'),c=e.target.closest('[data-c]'),t=e.target.closest('[data-t]'),p=e.target.closest('[data-p]');
+if(e.target.tagName=='SELECT')return;
+if(q){pick=+q.dataset.q;document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b==q));$('go').disabled=false}
+else if(c){const n=+c.dataset.c,on=!sel.has(n);on?sel.add(n):sel.delete(n);c.classList.toggle('on',on);c.setAttribute('aria-pressed',on);c.textContent=(on?'☑ ':'☐ ')+steps[i].ord[n];$('go').disabled=!sel.size}
+else if(t){pick=pick===+t.dataset.t?null:+t.dataset.t;board()}else if(p&&pick!=null)move(pick,p.dataset.p)};
+$('m').onkeydown=e=>{const t=e.target.dataset;if(e.key=='Enter'&&t.t){pick=+t.t;board()}else if(pick!=null&&/^[1-4]$/.test(e.key))move(pick,'SABC'[e.key-1])};
+$('m').onchange=e=>{if(e.target.dataset.s){two[e.target.dataset.s]=e.target.value;board()}};
+$('m').ondragstart=e=>{if(e.target.dataset.t)e.dataTransfer.setData('text',e.target.dataset.t)};
+$('m').ondragover=e=>e.preventDefault();
+$('m').ondrop=e=>{e.preventDefault();const p=e.target.closest('[data-p]'),x=e.dataTransfer.getData('text');if(p&&x!=='')move(+x,p.dataset.p)};
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function judge(){const s=steps[i];let v,msg,d=s.d,bal;
+if(s.k=='q'){const o=s.ord[pick];v=o[1];msg=o[2]}
+if(s.k=='check'){let g=0,b=0;sel.forEach(n=>s.good.includes(s.ord[n])?g++:b++);v=Math.max(0,(g-b*2)/7);const miss=s.good.filter(x=>!sel.has(s.ord.indexOf(x)));
+msg=`${g}/7 informasi penting${b?`, ${b} pilihan tidak tepat`:''}. ${miss.length?'Terlewat: '+miss.join(', ')+'.':'Lengkap.'} Menunjuk pengganti saja belum cukup; beban harus diserahkan bersama status dan langkah berikutnya.`}
+if(s.k=='map'){const notes=[];let fit=[],sec=[],over=0;
+s.tasks.forEach((t,x)=>{const k=place[x],y=two[x],f=t[2][k]||.1;fit.push(f);let z;
+if(s.bk){z=y==k?0:(t[2][y]||(y=='C'?.2:.6))}else if(k=='S')z=t[2].S==1&&y=='Kerjakan sendiri'?1:.3;
+else if(y=='Kerjakan sendiri')z=0;else if(k=='C')z={Pendampingan:1,'Pantau langsung':.6}[y]||.1;
+else z=(t[3]?{'Pantau langsung':1,'Delegasi penuh':.6,Pendampingan:.5}:{'Delegasi penuh':1,'Pantau langsung':.6,Pendampingan:.4})[y];
+sec.push(z);if(f<.6)notes.push(`${t[0]}: penanggung jawab kurang sesuai (lebih tepat ${Object.keys(t[2])[0]}).`);
+if(z<.6)notes.push(`${t[0]}: ${s.bk?'pengganti harus orang lain yang kompeten':'cara pantau belum sesuai'}.`)});
+for(const k in s.cap)over+=Math.max(0,load(k)-s.cap[k]);
+const w=Math.max(0,avg(fit)-over*.12),z=avg(sec);add('w',w);add(s.bk?'b':'m',z);v=(w+z)/2;d='w';bal=Math.max(10,95-over*15-(1-avg(fit))*40);
+msg=(notes.join('<br>')||'Pembagian proporsional: setiap beban punya penanggung jawab yang sesuai.')+(over?`<div class="queue">Antrean tertahan: ${'<span>📄 1 jam</span>'.repeat(over)}</div>`:'<br>✅ Tidak ada antrean tertahan.')+'<br><small>Anggota baru butuh pendampingan; tugas mendesak dipantau lewat titik cek, bukan diambil alih.</small>'}
+else add(d,v);
+done=true;xp+=Math.round(v*100);bump(v,d,bal);document.querySelectorAll('#z .opt').forEach(b=>b.disabled=true);if(s.k=='map')board();
+const best=s.k=='q'&&v<1?`<br><b>Lebih tepat:</b> ${s.o.find(o=>o[1]==1)[0]}`:'';
+$('f').innerHTML=`<div class="fb${v<.7?' bad':''}" role="status"><b>${v>=.9?'✅ Alur lancar':v>=.6?'🟠 Cukup, masih ada risiko':'🚨 Alur tertahan'}</b><br>${msg}${best}</div>`;
+$('f').scrollIntoView({block:'nearest'});$('st').textContent=`Langkah ${i+1}/${steps.length} · ⭐ ${xp} poin`;$('go').textContent=i==steps.length-1?'Lihat hasil':'Lanjut'}
+function result(){const r={};let total=0;for(const k in DIM){r[k]=Math.round(avg(score[k])*100);total+=r[k]*DIM[k][1]/100}total=Math.round(total);
+const cat=total>=90?'Ahli Delegasi':total>=80?'Pendelegasi Efektif':total>=70?'Kemampuan Delegasi Berkembang':'Perlu Peningkatan';
+const badges=[[r.o>=85&&r.w>=80,'🏅 Pendelegasi Cerdas'],[r.b>=85,'🛡️ Perencana Pengganti'],[r.h>=90,'📋 Ahli Serah Terima'],[r.m>=85,'👀 Penjaga Alur Kerja'],[r.w>=85,'⚡ Pengurai Penumpukan'],[total>=90,'🏆 Keunggulan Operasional']].filter(b=>b[0]);
+const tip={o:'Tutup setiap laporan masalah dengan: siapa pemilik, apa langkahnya, kapan dicek.',w:'Cek kapasitas dan kompetensi tim sebelum membagi tugas pagi.',b:'Tentukan dan latih satu pengganti untuk tiap pekerjaan kritis.',h:'Pakai daftar periksa 7 poin setiap kali ada serah terima.',m:'Jadwalkan titik cek; bantu hambatannya tanpa mengambil tugasnya.'};
+const keys=Object.keys(DIM),strong=keys.filter(k=>r[k]>=80),weak=keys.filter(k=>r[k]<80);
+$('m').innerHTML=`<h2>Skor ${total} · ${cat}</h2>${keys.map(k=>`<div>${DIM[k][0]} (${DIM[k][1]}%): <b>${r[k]}</b><div class="load"><i style="width:${r[k]}%"></i></div></div>`).join('')}
+<p>${badges.map(b=>`<span class="badge">${b[1]}</span>`).join('')||'Belum ada lencana. Coba lagi.'}</p><p><b>Kekuatan:</b> ${strong.map(k=>DIM[k][0]).join(', ')||'belum menonjol'}<br><b>Perlu ditingkatkan:</b> ${weak.map(k=>DIM[k][0]).join(', ')||'pertahankan semuanya'}</p>
+<ul>${(weak.length?weak:keys).map(k=>`<li>${tip[k]}</li>`).join('')}</ul><div class="sit">Senior Clerk yang baik tidak mengerjakan semuanya sendiri. Ia memastikan semuanya selesai.</div>`;
+$('m').scrollTop=0;$('st').textContent=`⭐ ${xp} poin`;$('go').textContent='Main lagi';i=steps.length;
+if(api){set('cmi.core.score.min',0);set('cmi.core.score.max',100);set('cmi.core.score.raw',total);set('cmi.core.lesson_status',total>=70?'passed':'failed');api.LMSCommit('')}}
+$('go').onclick=()=>{if(i>=steps.length)return start();if(steps[i].k!='info'&&!done)return judge();++i<steps.length?show():result()};
+start();
+</script></body></html>
